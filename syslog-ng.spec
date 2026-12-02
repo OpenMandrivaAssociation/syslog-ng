@@ -12,7 +12,7 @@ Summary: Next-generation syslog server
 
 Group:   System Environment/Daemons
 License: GPLv2+
-URL:     https://syslog-ng.org/
+URL:     https://www.syslog-ng.com/
 Source0: https://github.com/balabit/syslog-ng/releases/download/syslog-ng-%{version}/%{name}-%{version}.tar.gz
 Source1: syslog-ng.conf
 Source2: syslog-ng.logrotate
