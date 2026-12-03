@@ -78,6 +78,7 @@ Key features:
 
 
 %package libdbi
+# Plugin name, not a versioned shared library. %%mklibname
 Summary: libdbi support for %{name}
 Group: Development/Libraries
 Requires: %{name}%{?_isa} = %{version}-%{release}
