@@ -23,18 +23,17 @@ BuildRequires:	automake
 BuildRequires:	libtool-base
 BuildRequires:	slibtool
 BuildRequires:	make
-BuildRequires: systemd-units
-BuildRequires: pkgconfig
-BuildRequires: libtool
-BuildRequires: bison, flex
-BuildRequires: xsltproc
-BuildRequires: json-c-devel
-BuildRequires: libcap-devel
-BuildRequires: pkgconfig(dbi)
-BuildRequires: libnet-devel
-BuildRequires: pkgconfig(openssl)
-BuildRequires: pcre-devel
-BuildRequires: libuuid-devel
+BuildRequires:	pkgconfig
+BuildRequires:	libtool
+BuildRequires:	bison, flex
+BuildRequires:	xsltproc
+BuildRequires:	json-c-devel
+BuildRequires:	pkgconfig(libcap)
+BuildRequires:	pkgconfig(dbi)
+BuildRequires:	libnet-devel
+BuildRequires:	pkgconfig(openssl)
+BuildRequires:	pcre-devel
+BuildRequires:	pkgconfig(uuid)
 BuildRequires: libesmtp-devel
 BuildRequires: GeoIP-devel
 BuildRequires: pkgconfig(systemd)
@@ -45,10 +44,7 @@ BuildRequires: snappy-devel
 BuildRequires: pkgconfig(hiredis)
 BuildRequires: pkgconfig(glib-2.0) pkgconfig(gmodule-2.0) pkgconfig(gthread-2.0)
 
-Requires: logrotate
-Requires(post): systemd-units
-Requires(preun): systemd-units
-Requires(postun): systemd-units
+Requires:	logrotate
 
 Provides: syslog
 # merge separate syslog-vim package into one
@@ -257,18 +253,6 @@ rm %{buildroot}%{_unitdir}/%{name}@.service
 
 # %check
 # LD_LIBRARY_PATH=%{buildroot}/%{_libdir}:%{buildroot}/%{_libdir}/%{name} VERBOSE=1 make check
-
-%post
-ldconfig
-%systemd_post syslog-ng.service
-
-%preun
-%systemd_preun syslog-ng.service
-
-%postun
-ldconfig
-%systemd_postun_with_restart syslog-ng.service
-
 
 %triggerun -- syslog-ng < 3.2.3
 if /sbin/chkconfig --level 3 %{name} ; then
