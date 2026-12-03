@@ -168,10 +168,7 @@ developing applications that use %{name}.
 # fix executable perms on contrib files
 %{__chmod} -c a-x contrib/syslog2ng
 
-# fix authors file
-/usr/bin/iconv -f iso8859-1 -t utf-8 AUTHORS > AUTHORS.conv && \
-    %{__mv} -f AUTHORS.conv AUTHORS
-
+# AUTHORS is already UTF-8. The build root has no ISO-8859-1 converter.
 
 %build
 export GEOIP_LIBS=-lGeoIP
