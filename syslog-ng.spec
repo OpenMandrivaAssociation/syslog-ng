@@ -162,6 +162,9 @@ developing applications that use %{name}.
 
 %prep
 %autosetup -p 1
+# Parallel make starts the bundled ivykis tests before the library exists.
+%{__sed} -i 's|-C lib/ivykis$|-C lib/ivykis/src|' lib/Makefile.am Makefile.in
+
 # fix perl path
 %{__sed} -i 's|^#!/usr/local/bin/perl|#!%{__perl}|' contrib/relogger.pl
 
