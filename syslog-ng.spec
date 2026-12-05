@@ -35,7 +35,7 @@ BuildRequires:	pkgconfig(openssl)
 BuildRequires:	pcre-devel
 BuildRequires:	pkgconfig(uuid)
 BuildRequires: libesmtp-devel
-BuildRequires: GeoIP-devel
+BuildRequires: pkgconfig(libmaxminddb)
 BuildRequires: pkgconfig(systemd)
 BuildRequires: systemd-macros
 BuildRequires: java-devel
@@ -47,8 +47,7 @@ BuildRequires: pkgconfig(glib-2.0) pkgconfig(gmodule-2.0) pkgconfig(gthread-2.0)
 Requires:	logrotate
 
 Provides: syslog
-# merge separate syslog-vim package into one
-Provides: syslog-ng-vim = %{version}-%{release}
+# The vim syntax file moved out of the syslog-ng tarball.
 Obsoletes: syslog-ng-vim < 2.0.8-1
 
 # Fedora 17’s unified filesystem (/usr-move)
@@ -114,8 +113,7 @@ Group: Development/Libraries
 Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %description geoip
-This template function returns the 2-letter country code of
-any IPv4 address or host.
+This module looks up IP addresses in a MaxMind GeoIP2 database.
 
 
 %package redis
@@ -177,7 +175,6 @@ developing applications that use %{name}.
 # AUTHORS is already UTF-8. The build root has no ISO-8859-1 converter.
 
 %build
-export GEOIP_LIBS=-lGeoIP
 export PYTHON=%{__python2}
 %configure \
     --prefix=%{_prefix} \
@@ -195,7 +192,7 @@ export PYTHON=%{__python2}
     --enable-json \
     --enable-ssl \
     --enable-smtp \
-    --enable-geoip \
+    --enable-geoip2 \
     --enable-shared \
     --disable-static \
     --enable-dynamic-linking \
@@ -240,16 +237,6 @@ make DESTDIR=%{buildroot} install AR=%{__ar} RANLIB=/usr/bin/ranlib
 %{__install} -p -m 644 config.h %{buildroot}%{_includedir}/%{name}
 %{__install} -p -m 644 lib/*.h %{buildroot}%{_includedir}/%{name}
 
-# install vim files
-%{__install} -d -m 755 %{buildroot}%{_datadir}/%{name}
-%{__install} -p -m 644 contrib/syslog-ng.vim %{buildroot}%{_datadir}/%{name}
-for vimver in 81 ; do
-    %{__install} -d -m 755 %{buildroot}%{_datadir}/vim/vim$vimver/syntax
-    cd %{buildroot}%{_datadir}/vim/vim$vimver/syntax
-    ln -s ../../../%{name}/syslog-ng.vim .
-    cd -
-done
-
 find %{buildroot} -name "*.la" -exec rm -f {} \;
 
 # remove some extra testing related files
@@ -264,27 +251,6 @@ if /sbin/chkconfig --level 3 %{name} ; then
 fi
 
 
-%triggerin -- vim-common
-VIMVERNEW=`rpm -q --qf='%%{epoch}:%%{version}\n' vim-common | sort | tail -n 1 | sed -e 's/[0-9]*://' | sed -e 's/\.[0-9]*$//' | sed -e 's/\.//'`
-[ -d %{_datadir}/vim/vim${VIMVERNEW}/syntax ] && \
-    cd %{_datadir}/vim/vim${VIMVERNEW}/syntax && \
-    ln -sf ../../../%{name}/syslog-ng.vim . || :
-
-%triggerun -- vim-common
-VIMVEROLD=`rpm -q --qf='%%{epoch}:%%{version}\n' vim-common | sort | head -n 1 | sed -e 's/[0-9]*://' | sed -e 's/\.[0-9]*$//' | sed -e 's/\.//'`
-[ $2 = 0 ] && rm -f %{_datadir}/vim/vim${VIMVEROLD}/syntax/syslog-ng.vim || :
-
-%triggerpostun -- vim-common
-VIMVEROLD=`rpm -q --qf='%%{epoch}:%%{version}\n' vim-common | sort | head -n 1 | sed -e 's/[0-9]*://' | sed -e 's/\.[0-9]*$//' | sed -e 's/\.//'`
-VIMVERNEW=`rpm -q --qf='%%{epoch}:%%{version}\n' vim-common | sort | tail -n 1 | sed -e 's/[0-9]*://' | sed -e 's/\.[0-9]*$//' | sed -e 's/\.//'`
-if [ $1 = 1 ]; then
-    rm -f %{_datadir}/vim/vim${VIMVEROLD}/syntax/syslog-ng.vim || :
-    [ -d %{_datadir}/vim/vim${VIMVERNEW}/syntax ] && \
-        cd %{_datadir}/vim/vim${VIMVERNEW}/syntax && \
-        ln -sf ../../../%{name}/syslog-ng.vim . || :
-fi
-
-
 %files
 %doc AUTHORS COPYING NEWS.md
 %doc contrib/{relogger.pl,syslog2ng,syslog-ng.conf.doc}
@@ -293,7 +259,6 @@ fi
 %dir %{_sysconfdir}/syslog-ng/conf.d
 %dir %{_sysconfdir}/syslog-ng/patterndb.d
 %config(noreplace) %{_sysconfdir}/logrotate.d/syslog
-%config(noreplace) %{_sysconfdir}/syslog-ng/scl.conf
 %config(noreplace) %{_sysconfdir}/syslog-ng/syslog-ng.conf
 
 %{_unitdir}/syslog-ng.service
@@ -307,6 +272,8 @@ fi
 %{_bindir}/dqtool
 %{_bindir}/loggen
 %{_bindir}/pdbtool
+%{_bindir}/persist-tool
+%{_bindir}/syslog-ng-update-virtualenv
 %{_bindir}/update-patterndb
 
 %{_libdir}/libevtlog-%{syslog_ng_major_minor_ver}.so.0
@@ -330,23 +297,24 @@ fi
 %exclude %{_libdir}/syslog-ng/libafsmtp.so
 %exclude %{_libdir}/syslog-ng/libafsql.so
 %exclude %{_libdir}/syslog-ng/libgeoip2-plugin.so
-%exclude %{_libdir}/syslog-ng/libgeoip-plugin.so
 %exclude %{_libdir}/syslog-ng/libhttp.so
 %exclude %{_libdir}/syslog-ng/libmod-java.so
 %exclude %{_libdir}/syslog-ng/libredis.so
 
 %dir %{_datadir}/syslog-ng
-%{_datadir}/syslog-ng/syslog-ng.vim
-%ghost %{_datadir}/vim/
+%{_datadir}/syslog-ng/smart-multi-line.fsm
 
-# scl files
-%{_datadir}/syslog-ng/include/
+# scl.conf is configuration. The scl directory holds the shipped blocks.
+%dir %{_datadir}/syslog-ng/include
+%config(noreplace) %{_datadir}/syslog-ng/include/scl.conf
+%{_datadir}/syslog-ng/include/scl/
 
 # uhm, some better places for those?
 %{_datadir}/syslog-ng/xsd/
 
 %{_mandir}/man1/loggen.1*
 %{_mandir}/man1/pdbtool.1*
+%{_mandir}/man1/persist-tool.1*
 %{_mandir}/man1/syslog-ng-ctl.1*
 %{_mandir}/man1/syslog-ng-debun.1*
 %{_mandir}/man1/dqtool.1*
@@ -368,10 +336,7 @@ fi
 %{_libdir}/syslog-ng/java-modules/*
 
 %files geoip
-%{_libdir}/syslog-ng/libgeoip-plugin.so
-%if 0
 %{_libdir}/syslog-ng/libgeoip2-plugin.so
-%endif
 
 %files http
 %{_libdir}/syslog-ng/libhttp.so
