@@ -213,12 +213,12 @@ export PYTHON=%{__python2}
 #sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
 #sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 
-# The static connector archive is built with an empty archiver variable.
-make %{_smp_mflags} AR=%{__ar}
+# The static connector archive is built with an empty archiver and indexer.
+make %{_smp_mflags} AR=%{__ar} RANLIB=/usr/bin/ranlib
 
 
 %install
-make DESTDIR=%{buildroot} install AR=%{__ar}
+make DESTDIR=%{buildroot} install AR=%{__ar} RANLIB=/usr/bin/ranlib
 
 %{__install} -d -m 755 %{buildroot}%{_sysconfdir}/%{name}/conf.d
 %{__install} -p -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/%{name}/syslog-ng.conf
