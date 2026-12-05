@@ -163,7 +163,10 @@ developing applications that use %{name}.
 %prep
 %autosetup -p 1
 # Parallel make starts the bundled ivykis tests before the library exists.
-%{__sed} -i 's|-C lib/ivykis$|-C lib/ivykis/src|' lib/Makefile.am Makefile.in
+# The regenerated ivykis libtool driver does not compile anything, so build
+# that static archive with slibtool and absorb it into libsyslog-ng.
+%{__sed} -i 's|^lib_LTLIBRARIES|noinst_LTLIBRARIES|' lib/ivykis/src/Makefile.am lib/ivykis/src/Makefile.in
+%{__sed} -i 's|-C lib/ivykis$|LIBTOOL=/usr/bin/slibtool-shared -C lib/ivykis/src|' lib/Makefile.am Makefile.in
 
 # fix perl path
 %{__sed} -i 's|^#!/usr/local/bin/perl|#!%{__perl}|' contrib/relogger.pl
